@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link Tree Clone</title>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        // 🔥 သင့် Firebase Project Settings မှ Config များကို ဤနေရာတွင် အစားထိုးပါ
+        const firebaseConfig = {
+            apiKey: "AIzaSy...သင်၏-API-KEY",
+            authDomain: "mgzandiamondsshop.firebaseapp.com",
+            databaseURL: "https://mgzandiamondsshop-default-rtdb.firebaseio.com",
+            projectId: "mgzandiamondsshop",
+            storageBucket: "mgzandiamondsshop.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const linksRef = ref(db, 'links/');
+
+        // Global functions များကို window object ထဲထည့်မှ HTML button များက ခေါ်သုံးနိုင်မည်
+        window.fbSet = set;
+        window.linksRef = linksRef;
+
+        // Database မှ data ပြောင်းလဲတိုင်း အလိုအလျောက် Update လုပ်ပေးခြင်း
+        onValue(linksRef, (snapshot) => {
+            const data = snapshot.val() || [];
+            window.allLinks = data; // လက်ရှိ link များကို global သိမ်းထားခြင်း
+            
+            // လက်ရှိ ဘယ် page ရောက်နေလဲပေါ်မူတည်ပြီး display ပြခြင်း
+            if (!document.getElementById('user-page').classList.contains('hidden')) {
+                displayLinks();
+            }
+            if (!document.getElementById('admin-page').classList.contains('hidden')) {
+                displayAdminLinks();
+            }
+        });
+    </script>
+
+    <style>
+        /* Modern Parallax Star Background */
+        body { 
+            font-family: 'Pyidaungsu', sans-serif; 
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh;
+            padding: 20px; 
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        #stars, #stars2, #stars3 {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: transparent;
+        }
+
+        #stars {
+            width: 1px;
+            height: 1px;
+            box-shadow: 1862px 1192px #FFF , 217px 1667px #FFF , 1928px 1133px #FFF , 1801px 1974px #FFF , 1319px 123px #FFF , 1132px 1419px #FFF , 396px 1243px #FFF , 1850px 767px #FFF , 1120px 1476px #FFF , 1047px 304px #FFF , 1656px 1906px #FFF , 1109px 108px #FFF , 103px 933px #FFF , 303px 610px #FFF , 1042px 791px #FFF , 1484px 1176px #FFF , 219px 1058px #FFF , 1673px 1443px #FFF , 1746px 644px #FFF , 906px 1301px #FFF , 152px 123px #FFF , 1391px 1175px #FFF , 184px 1795px #FFF , 208px 632px #FFF , 1650px 23px #FFF , 1037px 463px #FFF , 1103px 186px #FFF , 115px 196px #FFF , 1774px 1533px #FFF , 49px 1411px #FFF , 648px 1893px #FFF , 1279px 1269px #FFF , 1980px 1845px #FFF , 1827px 1163px #FFF , 1640px 1147px #FFF , 607px 1742px #FFF , 600px 300px #FFF, 100px 100px #FFF, 1500px 500px #FFF, 800px 1800px #FFF; 
+            animation: animStar 50s linear infinite;
+        }
+        
+        #stars:after { content: " "; position: absolute; top: 2000px; width: 1px; height: 1px; box-shadow: inherit; }
+
+        #stars2 {
+            width: 2px;
+            height: 2px;
+            box-shadow: 1086px 109px #FFF , 1205px 1206px #FFF , 1521px 1690px #FFF , 303px 1056px #FFF , 661px 1746px #FFF , 213px 1618px #FFF , 1618px 233px #FFF , 1842px 1823px #FFF , 1395px 1754px #FFF , 1215px 1198px #FFF , 1008px 1888px #FFF , 1989px 36px #FFF , 1684px 1809px #FFF , 1978px 1222px #FFF , 364px 175px #FFF , 1318px 1500px #FFF, 500px 500px #FFF, 1200px 1200px #FFF;
+            animation: animStar 100s linear infinite;
+        }
+        
+        #stars2:after { content: " "; position: absolute; top: 2000px; width: 2px; height: 2px; box-shadow: inherit; }
+
+        #stars3 {
+            width: 3px;
+            height: 3px;
+            box-shadow: 1515px 115px #FFF , 1205px 1206px #FFF , 1521px 1690px #FFF , 303px 1056px #FFF , 1661px 1746px #FFF, 800px 400px #FFF, 1400px 1400px #FFF;
+            animation: animStar 150s linear infinite, twinkle 2s ease-in-out infinite;
+        }
+        
+        #stars3:after { content: " "; position: absolute; top: 2000px; width: 3px; height: 3px; box-shadow: inherit; }
+
+        @keyframes animStar { from { transform: translateY(0px); } to { transform: translateY(-2000px); } }
+        @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        .container { 
+            width: 100%; 
+            max-width: 400px; 
+            background: rgba(255, 255, 255, 0.9); 
+            backdrop-filter: blur(10px); 
+            padding: 30px 20px; 
+            border-radius: 20px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5); 
+            text-align: center; 
+            height: fit-content;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative; 
+            z-index: 10;
+        }
+
+        .hidden { display: none; }
+        
+        input { 
+            width: 100%; 
+            padding: 12px 15px; 
+            margin: 10px 0; 
+            border-radius: 10px; 
+            border: 1px solid #ddd; 
+            box-sizing: border-box; 
+            font-size: 15px;
+            outline: none;
+            transition: 0.3s;
+        }
+        input:focus { border-color: #007bff; box-shadow: 0 0 8px rgba(0,123,255,0.2); }
+
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 10px 0; 
+            border-radius: 10px; 
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white; 
+            cursor: pointer; 
+            border: none; 
+            font-weight: bold; 
+            font-size: 16px;
+            transition: 0.3s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); opacity: 0.9; }
+
+        #login-page h2 { color: #333; margin-bottom: 20px; font-size: 28px; }
+        .login-logo { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin-bottom: 15px; border: 3px solid #007bff; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+
+        .link-card { display: flex; align-items: center; background: #f8f9fa; padding: 12px; margin: 12px 0; border-radius: 12px; text-decoration: none; color: black; transition: 0.3s; font-weight: 500; border: 1px solid #eee; }
+        .link-card:hover { background: #fff; transform: scale(1.02); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .link-card img { width: 35px; height: 35px; border-radius: 50%; margin-right: 15px; object-fit: cover; background: white; }
+
+        .platform-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
+        .platform-btn { padding: 10px 5px; font-size: 12px; background: #fff; color: #333; border: 1px solid #ddd; margin: 0; border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .platform-btn img { width: 20px; height: 20px; border-radius: 4px; }
+        .platform-btn.active { background: #007bff; color: white; border-color: #007bff; }
+        .admin-list-item { background: #fff; border: 1px solid #eee; padding: 12px; margin-top: 10px; border-radius: 10px; text-align: left; }
+        .edit-controls { display: flex; gap: 8px; margin-top: 10px; }
+        .btn-edit { background: #ffc107; color: #000; padding: 6px; font-size: 13px; }
+        .btn-delete { background: #dc3545; color: #fff; padding: 6px; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<div id="stars"></div>
+<div id="stars2"></div>
+<div id="stars3"></div>
+
+<div class="container">
+    <div id="login-page">
+        <img src="https://i.postimg.cc/x8nKwQs8/Screenshot-2026-02-19-09-21-54-986-com-alightcreative-motion-edit.jpg" alt="Logo" class="login-logo">
+        <h2>Welcome to Mg Zan All Note</h2>
+        <p style="color: #666; font-size: 14px; margin-bottom: 20px;">tiktok username ထည့်ပိး ဝင်ပါ</p>
+        <input type="text" id="username" placeholder="TikTok Username">
+        <button onclick="login()">ဝင်မည်</button>
+    </div>
+
+    <div id="user-page" class="hidden">
+        <h2 id="display-name" style="color: #333;">Welcome to Mg Zan All Note</h2>
+        <div id="links-container"></div>
+        <button onclick="logout()" style="background: #6c757d; margin-top: 20px; font-size: 14px;">ထွက်မည်</button>
+    </div>
+
+    <div id="admin-page" class="hidden">
+        <h2 style="color: #333;">Admin Dashboard</h2>
+        <p style="font-size: 14px; text-align: left; margin: 5px 0; color: #555;">Choose Type:</p>
+        <div class="platform-selector">
+            <button class="platform-btn" onclick="selectPlatform('Facebook', 'https://cdn-icons-png.flaticon.com/512/733/733547.png', this)">
+                <img src="https://cdn-icons-png.flaticon.com/512/733/733547.png"> FB
+            </button>
+            <button class="platform-btn" onclick="selectPlatform('TikTok', 'https://cdn-icons-png.flaticon.com/512/3046/3046121.png', this)">
+                <img src="https://cdn-icons-png.flaticon.com/512/3046/3046121.png"> TikTok
+            </button>
+            <button class="platform-btn" onclick="selectPlatform('Telegram', 'https://cdn-icons-png.flaticon.com/512/2111/2111646.png', this)">
+                <img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png"> TG
+            </button>
+            <button class="platform-btn" onclick="selectPlatform('YouTube', 'https://cdn-icons-png.flaticon.com/512/1384/1384060.png', this)">
+                <img src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png"> YT
+            </button>
+            <button class="platform-btn" onclick="selectPlatform('Website', 'https://cdn-icons-png.flaticon.com/512/1006/1006771.png', this)">
+                <img src="https://cdn-icons-png.flaticon.com/512/1006/1006771.png"> Web
+            </button>
+            <button class="platform-btn" onclick="selectPlatform('Title', '', this)">
+                <span>📝</span> Header
+            </button>
+        </div>
+
+        <input type="text" id="link-name" placeholder="Title or Link Name">
+        <input type="text" id="link-url" placeholder="https://yourlink.com">
+        
+        <button id="add-btn" onclick="addOrUpdateLink()" style="background: #28a745;">Save Item</button>
+        <button onclick="exitAdmin()" style="background: #007bff;">Preview Page</button>
+
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+        <div id="admin-links-list"></div>
+    </div>
+</div>
+
+<script>
+    let selectedImg = "";
+    let editIndex = -1;
+    window.allLinks = []; // Firebase မှရသော data သိမ်းရန်
+
+    function login() {
+        const user = document.getElementById('username').value;
+        if (user === "mgzan201") {
+            showPage('admin-page');
+            displayAdminLinks();
+        } else if (user.trim() !== "") {
+            document.getElementById('display-name').innerText = "@" + user;
+            showPage('user-page');
+            displayLinks();
+        } else {
+            alert("Username ထည့်ပေးပါ။");
+        }
+    }
+
+    function showPage(pageId) {
+        document.getElementById('login-page').classList.add('hidden');
+        document.getElementById('user-page').classList.add('hidden');
+        document.getElementById('admin-page').classList.add('hidden');
+        document.getElementById(pageId).classList.remove('hidden');
+        
+        if(pageId !== 'login-page') {
+            document.body.style.alignItems = "flex-start";
+        } else {
+            document.body.style.alignItems = "center";
+        }
+    }
+
+    function selectPlatform(name, imgUrl, btn) {
+        document.getElementById('link-name').value = (name === "Title") ? "" : name;
+        selectedImg = imgUrl;
+        const buttons = document.querySelectorAll('.platform-btn');
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        if(name === "Title") {
+            document.getElementById('link-url').style.display = "none";
+        } else {
+            document.getElementById('link-url').style.display = "block";
+        }
+    }
+
+    // 🔥 Firebase သို့ သိမ်းဆည်းရန် ပြင်ဆင်ထားသော function
+    function addOrUpdateLink() {
+        const name = document.getElementById('link-name').value;
+        const url = document.getElementById('link-url').value;
+        const type = selectedImg === "" ? "title" : "link";
+
+        if (!name) return alert("အချက်အလက်ဖြည့်ပါ။");
+
+        let links = [...window.allLinks]; // လက်ရှိ data ကို copy ကူးယူ
+        const newEntry = { name, url, img: selectedImg, type };
+
+        if (editIndex > -1) {
+            links[editIndex] = newEntry;
+            editIndex = -1;
+            document.getElementById('add-btn').innerText = "Save Item";
+            document.getElementById('add-btn').style.background = "#28a745";
+        } else {
+            links.push(newEntry);
+        }
+
+        // Firebase သို့ တိုက်ရိုက် သိမ်းဆည်းခြင်း
+        window.fbSet(window.linksRef, links);
+        resetAdminFields();
+    }
+
+    function resetAdminFields() {
+        document.getElementById('link-name').value = '';
+        document.getElementById('link-url').value = '';
+        document.getElementById('link-url').style.display = "block";
+        selectedImg = "";
+        document.querySelectorAll('.platform-btn').forEach(b => b.classList.remove('active'));
+    }
+
+    function displayAdminLinks() {
+        const listContainer = document.getElementById('admin-links-list');
+        listContainer.innerHTML = '<h4 style="text-align:left; color:#555;">Manage Items:</h4>';
+        const links = window.allLinks;
+
+        links.forEach((link, index) => {
+            const div = document.createElement('div');
+            div.className = "admin-list-item";
+            div.innerHTML = `
+                <div style="font-weight:bold;">${link.name} <span style="font-size:10px; color:#999; font-weight:normal;">(${link.type})</span></div>
+                <div class="edit-controls">
+                    <button class="btn-edit" onclick="editLink(${index})">Edit</button>
+                    <button class="btn-delete" onclick="deleteLink(${index})">Delete</button>
+                </div>
+            `;
+            listContainer.appendChild(div);
+        });
+    }
+
+    function editLink(index) {
+        const links = window.allLinks;
+        const item = links[index];
+        document.getElementById('link-name').value = item.name;
+        document.getElementById('link-url').value = item.url;
+        selectedImg = item.img;
+        editIndex = index;
+        document.getElementById('add-btn').innerText = "Update Now";
+        document.getElementById('add-btn').style.background = "#ffc107";
+        document.getElementById('add-btn').style.color = "#000";
+        window.scrollTo(0,0);
+    }
+
+    function deleteLink(index) {
+        if(confirm("Are you sure?")) {
+            let links = [...window.allLinks];
+            links.splice(index, 1);
+            window.fbSet(window.linksRef, links);
+        }
+    }
+
+    function displayLinks() {
+        const container = document.getElementById('links-container');
+        container.innerHTML = '';
+        const links = window.allLinks;
+
+        links.forEach(link => {
+            if(link.type === "title") {
+                const h3 = document.createElement('h3');
+                h3.innerText = link.name;
+                h3.style.margin = "25px 0 10px 0";
+                h3.style.color = "#222";
+                h3.style.borderBottom = "2px solid #007bff";
+                h3.style.display = "inline-block";
+                h3.style.paddingBottom = "5px";
+                container.appendChild(h3);
+            } else {
+                const a = document.createElement('a');
+                a.href = link.url;
+                a.target = "_blank";
+                a.className = "link-card";
+                a.innerHTML = `<img src="${link.img}"> <span>${link.name}</span>`;
+                container.appendChild(a);
+            }
+        });
+    }
+
+    function exitAdmin() { showPage('user-page'); displayLinks(); }
+    function logout() { location.reload(); }
+</script>
+
+</body>
+</html>
